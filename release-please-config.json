@@ -6,10 +6,7 @@
       "package-name": "opencode-nanogpt",
       "component": "opencode-nanogpt",
       "include-component-in-tag": false,
-      "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        "packaging/homebrew/opencode-nanogpt.rb"
-      ]
+      "changelog-path": "CHANGELOG.md"
     }
   }
 }

@@ -1,0 +1,81 @@
+version: 2
+
+project_name: opencode-nanogpt
+
+before:
+  hooks:
+    - rustup default stable
+    - cargo install --locked cargo-zigbuild
+    - cargo fetch --locked
+
+builds:
+  - id: opencode-nanogpt
+    builder: rust
+    binary: opencode-nanogpt
+    command: zigbuild
+    targets:
+      - aarch64-apple-darwin
+      - aarch64-unknown-linux-gnu
+      - x86_64-unknown-linux-musl
+    flags:
+      - --release
+      - --locked
+
+archives:
+  - ids:
+      - opencode-nanogpt
+    formats:
+      - tar.gz
+    # Preserve the existing asset naming scheme used by releases/install docs:
+    # opencode-nanogpt-v<version>-<rust-target>.tar.gz
+    name_template: >-
+      {{ .ProjectName }}-v{{ .Version }}-{{ .Target }}
+
+checksum:
+  name_template: "checksums.txt"
+
+snapshot:
+  version_template: "{{ .Tag }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+
+release:
+  prerelease: auto
+
+notarize:
+  macos:
+    - enabled: '{{ isEnvSet "MACOS_SIGN_P12" }}'
+      sign:
+        certificate: "{{.Env.MACOS_SIGN_P12}}"
+        password: "{{.Env.MACOS_SIGN_PASSWORD}}"
+      notarize:
+        issuer_id: "{{.Env.MACOS_NOTARY_ISSUER_ID}}"
+        key_id: "{{.Env.MACOS_NOTARY_KEY_ID}}"
+        key: "{{.Env.MACOS_NOTARY_KEY}}"
+        wait: true
+        timeout: 20m
+
+homebrew_casks:
+  - name: opencode-nanogpt
+    ids:
+      - opencode-nanogpt
+    binaries:
+      - opencode-nanogpt
+    repository:
+      owner: LunaticMuch
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    homepage: "https://github.com/LunaticMuch/opencode-nanogpt"
+    description: "Command-line to integrate OpenCode with NanoGPT Provider"
+    license: "MIT"
+    commit_msg_template: "Brew cask update for {{ .ProjectName }} version {{ .Tag }}"
+    caveats: |
+      opencode-nanogpt release binaries are codesigned and notarized for macOS.
+      If an older unsigned install is blocked by Gatekeeper/quarantine, run:
+        xattr -dr com.apple.quarantine "$(brew --prefix)/bin/opencode-nanogpt"
